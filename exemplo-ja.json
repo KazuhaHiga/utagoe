@@ -1,0 +1,63 @@
+{
+  "id": "exemplo-ja",
+  "exemplo": true,
+  "titulo": "雨の駅",
+  "artista": "Exemplo (Estação na chuva)",
+  "idioma": "ja",
+  "significado": "É uma música sobre não esperar a tristeza acabar para continuar vivendo.\n\nEla começa parada, numa estação vazia, e termina em movimento. A chuva não para em nenhum momento: o que muda é a pessoa, que decide andar e cantar mesmo assim.",
+  "contexto": "Versos curtos escritos só para mostrar como o app funciona. Numa música de verdade, aqui ficam o artista, a época e o motivo da composição.",
+  "estrofes": [
+    {
+      "nome": "Verso 1",
+      "significado": "O primeiro bloco mostra alguém desprotegido e sozinho. Esquecer o guarda-chuva é ser pego de surpresa por uma tristeza para a qual não se preparou.\n\nAs frases quase não têm “eu”: o japonês costuma omitir quem fala, e aqui isso aumenta a solidão. A pessoa parece ter desaparecido da própria história.",
+      "versos": [
+        {
+          "palavras": [
+            { "t": "{傘|かさ}", "r": "kasa", "en": "umbrella", "pt": "guarda-chuva" },
+            { "t": "を", "r": "o", "en": "(object marker)", "pt": "(marca o objeto)", "nota": "Partícula que mostra o que recebe a ação. Escreve-se を, mas o som é “o”." },
+            { "t": "{忘|わす}れた", "r": "wasureta", "en": "forgot", "pt": "esqueci", "nota": "Passado informal de 忘れる (wasureru), “esquecer”. Verbos deste grupo trocam る por た no passado." },
+            { "t": "{朝|あさ}", "r": "asa", "en": "morning", "pt": "manhã", "nota": "O verbo vem antes e descreve o substantivo: “a manhã em que esqueci”. Em japonês não existe um “que” no meio." }
+          ],
+          "en": "The morning I forgot my umbrella",
+          "pt": "A manhã em que esqueci o guarda-chuva"
+        },
+        {
+          "palavras": [
+            { "t": "{誰|だれ}も", "r": "dare mo", "en": "nobody", "pt": "ninguém", "nota": "誰 (quem) + も. Com um verbo negativo, significa “ninguém”." },
+            { "t": "いない", "r": "inai", "en": "is not there", "pt": "não está", "nota": "Negativo de いる (iru), “estar, existir”, usado para pessoas e animais." },
+            { "t": "{駅|えき}", "r": "eki", "en": "station", "pt": "estação" },
+            { "t": "で", "r": "de", "en": "at, in", "pt": "em", "nota": "Partícula que indica o lugar onde uma ação acontece." },
+            { "t": "{待|ま}つ", "r": "matsu", "en": "to wait", "pt": "esperar" }
+          ],
+          "en": "I wait at a station with no one there",
+          "pt": "Espero numa estação onde não há ninguém"
+        }
+      ]
+    },
+    {
+      "nome": "Refrão",
+      "significado": "No refrão, a chuva vira a fase difícil. いつか (um dia) é uma promessa sem data: ninguém sabe quando passa, só que passa.\n\nE a resposta não é esperar. 歩こう serve tanto para “vamos andar” quanto para “vou andar”, então pode ser um convite a alguém ou uma promessa para si.",
+      "versos": [
+        {
+          "palavras": [
+            { "t": "{雨|あめ}", "r": "ame", "en": "rain", "pt": "chuva" },
+            { "t": "は", "r": "wa", "en": "(topic marker)", "pt": "(marca o tema)", "nota": "Apresenta o assunto: “quanto à chuva…”. Escreve-se は (ha), mas como partícula o som é “wa”." },
+            { "t": "いつか", "r": "itsuka", "en": "someday", "pt": "um dia, algum dia" },
+            { "t": "やむ", "r": "yamu", "en": "to stop (rain, wind)", "pt": "parar (chuva, vento)", "nota": "Usado para chuva, neve e vento. Para “parar” em geral, usa-se 止まる (tomaru)." }
+          ],
+          "en": "The rain will stop someday",
+          "pt": "Um dia a chuva vai parar"
+        },
+        {
+          "palavras": [
+            { "t": "{歌|うた}い", "r": "utai", "en": "singing", "pt": "cantando", "nota": "歌う (utau), “cantar”, na forma que se liga a ながら." },
+            { "t": "ながら", "r": "nagara", "en": "while", "pt": "enquanto", "nota": "Indica duas ações ao mesmo tempo, feitas pela mesma pessoa." },
+            { "t": "{歩|ある}こう", "r": "arukō", "en": "let's walk", "pt": "vamos andar", "nota": "Forma volitiva de 歩く (aruku): expressa vontade ou convite." }
+          ],
+          "en": "Let's walk while singing",
+          "pt": "Vamos andar cantando"
+        }
+      ]
+    }
+  ]
+}

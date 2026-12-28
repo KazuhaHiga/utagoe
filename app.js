@@ -1,0 +1,239 @@
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// "{歌|うた}う" -> furigana, só a leitura
+const FURI = /\{([^|{}]+)\|([^|{}]+)\}/g;
+const ruby = t => esc(t).replace(FURI, '<ruby>$1<rt>$2</rt></ruby>');
+const reading = t => t.replace(FURI, '$2');
+
+const load = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+let songs = load('songs', []);
+let prefs = { furi: true, roma: true, en: true, pt: true, size: 26, ...load('prefs', {}) };
+let current = null;
+let line = null; // linha aberta no estudo; null quando é só uma palavra
+
+function check(s) {
+  const text = v => typeof v === 'string' && v.trim() !== '';
+  if (!s || !text(s.id) || !text(s.titulo) || !['ja', 'en'].includes(s.idioma)) return false;
+  return Array.isArray(s.estrofes) && s.estrofes.length > 0 && s.estrofes.every(e =>
+    Array.isArray(e?.versos) && e.versos.every(v =>
+      Array.isArray(v?.palavras) && v.palavras.every(p => typeof p === 'string' || text(p?.t))));
+}
+
+function addSong(song) {
+  const next = songs.filter(s => s.id !== song.id).concat(song);
+  save('songs', next); // só muda a lista se couber na memória
+  songs = next;
+}
+
+/* ---------- Telas ---------- */
+function showHome() {
+  $('songs').innerHTML = songs.map((s, i) => `<button class="song" data-i="${i}">
+    <b lang="${s.idioma}">${esc(s.titulo)}</b>
+    <span>${esc(s.artista)} · ${s.idioma === 'ja' ? 'Japonês' : 'Inglês'}</span></button>`).join('')
+    || '<p>Nenhuma música ainda. Adicione a primeira.</p>';
+}
+
+function showSong(s) {
+  $('title').textContent = s.titulo;
+  $('title').lang = s.idioma;
+  $('artist').textContent = s.artista || '';
+  $('listen').href = /^https:\/\//.test(s.link || '') ? s.link
+    : 'https://open.spotify.com/search/' + encodeURIComponent(`${s.titulo} ${s.artista || ''}`);
+  $('listen').hidden = !!s.exemplo;
+
+  $('lyrics').className = s.idioma;
+  $('lyrics').innerHTML = s.estrofes.map((e, a) => `${e.nome ? `<h2>${esc(e.nome)}</h2>` : ''}` +
+    e.versos.map((v, b) => `<div class="verse"><div class="line" lang="${s.idioma}">` +
+      v.palavras.map((p, c) => typeof p === 'string' ? `<span class="punct">${esc(p)}</span>`
+        : `<button class="word" data-at="${a},${b},${c}"><span>${ruby(p.t)}</span>${p.r ? `<small lang="ja-Latn">${esc(p.r)}</small>` : ''}</button>`).join('') +
+      `</div>${v.en ? `<p class="tr-en" lang="en">${esc(v.en)}</p>` : ''}${v.pt ? `<p class="tr-pt">${esc(v.pt)}</p>` : ''}` +
+      `<button class="mean" data-at="${a},${b}">Estudar esta linha</button></div>`).join('')).join('');
+
+  const empty = '<p>Esta música ainda não tem essa explicação.</p>';
+  $('blocks').innerHTML = s.estrofes.filter(e => e.significado).map(e => `<article>
+    ${e.nome ? `<h2>${esc(e.nome)}</h2>` : ''}
+    <div class="quote">${e.versos.map(v => `<p lang="${s.idioma}">${v.palavras.map(p =>
+      typeof p === 'string' ? esc(p) : ruby(p.t)).join(s.idioma === 'ja' ? '' : ' ')}</p>`).join('')}</div>
+    ${paragraphs(e.significado)}</article>`).join('') || empty;
+  $('whole').innerHTML = (s.significado ? `<h2>O que a música quer dizer</h2>${paragraphs(s.significado)}` : '') +
+    (s.contexto ? `<h2>A história por trás</h2>${paragraphs(s.contexto)}` : '') || empty;
+  showTab('lyrics');
+  studyLabel();
+  applyPrefs();
+}
+
+// linha em branco no texto separa parágrafos
+const paragraphs = t => String(t).split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join('');
+
+const scrolls = {}; // cada aba lembra onde você parou
+function showTab(name) {
+  for (const b of $('tabs').children) {
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-selected', on);
+    $('tab-' + b.dataset.tab).hidden = !on;
+  }
+}
+
+function applyPrefs() {
+  const names = current.idioma === 'ja'
+    ? { furi: 'Furigana', roma: 'Romaji', en: 'Inglês', pt: 'Português' } : { pt: 'Português' };
+  $('layers').innerHTML = Object.entries(names).map(([k, n]) =>
+    `<button data-layer="${k}" aria-pressed="${prefs[k]}">${n}</button>`).join('') +
+    '<button data-size="-3" aria-label="Diminuir letra">A−</button><button data-size="3" aria-label="Aumentar letra">A+</button>';
+  for (const k of ['furi', 'roma', 'en', 'pt']) $('lyrics').classList.toggle('no-' + k, !prefs[k]);
+  document.documentElement.style.setProperty('--size', prefs.size + 'px');
+}
+
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  current = songs.find(s => s.id === id) || null;
+  if ($('sheet').open) $('sheet').close();
+  $('home').hidden = !!current;
+  $('song').hidden = !current;
+  current ? showSong(current) : showHome();
+  for (const k in scrolls) delete scrolls[k];
+  scrollTo(0, 0);
+  keepAwake();
+}
+
+/* ---------- Detalhes de palavra e verso ---------- */
+const field = (name, value, lang) => value ? `<dt>${name}</dt><dd${lang ? ` lang="${lang}"` : ''}>${esc(value)}</dd>` : '';
+
+const allLines = () => current.estrofes.flatMap((e, a) => e.versos.map((v, b) => ({ v, a, b, nome: e.nome })));
+
+function openSheet(html) {
+  $('sheetBody').innerHTML = html;
+  $('prev').hidden = $('next').hidden = line === null;
+  $('sheet').classList.toggle('study', line !== null);
+  if (!$('sheet').open) $('sheet').showModal();
+  $('sheet').scrollTop = 0;
+}
+
+function openWord(at) {
+  const [a, b, c] = at.split(',').map(Number);
+  const w = current.estrofes[a].versos[b].palavras[c];
+  const lang = current.idioma;
+  line = null;
+  openSheet(`<h3 lang="${lang}">${ruby(w.t)}</h3>
+    <dl>${lang === 'ja' ? field('Leitura', [reading(w.t), w.r].filter(Boolean).join(' · '), 'ja') : ''}
+    ${field('Inglês', w.en, 'en')}${field('Português', w.pt)}${field('Como funciona', w.nota)}</dl>`);
+}
+
+function openLine(n) {
+  const lines = allLines();
+  line = Math.min(Math.max(n, 0), lines.length - 1);
+  const { v, nome } = lines[line];
+  const lang = current.idioma;
+  prefs.lines = { ...prefs.lines, [current.id]: line };
+  save('prefs', prefs);
+  openSheet(`<p class="count">Linha ${line + 1} de ${lines.length}${nome ? ' · ' + esc(nome) : ''}</p>
+    <div class="line ${lang}" lang="${lang}">${v.palavras.map(p => typeof p === 'string' ? `<span class="punct">${esc(p)}</span>`
+      : `<span class="word"><span>${ruby(p.t)}</span>${p.r ? `<small lang="ja-Latn">${esc(p.r)}</small>` : ''}</span>`).join('')}</div>
+    <dl>${field('Português', v.pt)}${field('Inglês', v.en, 'en')}</dl>
+    <h4>Palavras</h4>
+    <ul>${v.palavras.filter(p => typeof p !== 'string').map(p => `<li><b lang="${lang}">${ruby(p.t)}</b>
+      <span>${esc([p.pt, p.en].filter(Boolean).join(' · '))}</span>${p.nota ? `<small>${esc(p.nota)}</small>` : ''}</li>`).join('')}</ul>`);
+  $('prev').disabled = line === 0;
+  $('next').textContent = line === lines.length - 1 ? 'Concluir' : 'Próxima';
+  studyLabel();
+}
+
+function studyLabel() {
+  const n = prefs.lines?.[current.id] || 0;
+  $('study').textContent = n ? `Continuar da linha ${n + 1}` : 'Estudar linha por linha';
+}
+
+/* ---------- Tela acesa enquanto a letra está aberta ---------- */
+let lock = null;
+async function keepAwake() {
+  try {
+    if (current && !document.hidden) {
+      if (!lock || lock.released) lock = await navigator.wakeLock.request('screen');
+    } else { await lock?.release(); lock = null; }
+  } catch { /* celular sem suporte ou economia de bateria */ }
+}
+
+/* ---------- Eventos ---------- */
+$('songs').onclick = e => {
+  const b = e.target.closest('[data-i]');
+  if (b) { $('msg').textContent = ''; location.hash = encodeURIComponent(songs[b.dataset.i].id); }
+};
+$('add').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let song;
+  try { song = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); } catch { /* tratado abaixo */ }
+  if (!check(song)) {
+    $('msg').textContent = 'Este arquivo não é uma música do Utagoe. Escolha o arquivo .json preparado para o app.';
+    return;
+  }
+  try { addSong(song); } catch {
+    $('msg').textContent = 'Não há espaço para guardar esta música. Remova alguma e tente de novo.';
+    return;
+  }
+  navigator.storage?.persist?.();
+  $('msg').textContent = `“${song.titulo}” foi adicionada.`;
+  showHome();
+};
+$('back').onclick = () => { location.hash = ''; };
+$('remove').onclick = () => {
+  if (!confirm(`Remover “${current.titulo}” deste celular?`)) return;
+  songs = songs.filter(s => s !== current);
+  save('songs', songs);
+  location.hash = '';
+};
+$('tabs').onclick = e => {
+  const next = e.target.dataset.tab;
+  if (!next) return;
+  scrolls[$('tabs').querySelector('[aria-selected=true]').dataset.tab] = scrollY;
+  showTab(next);
+  scrollTo(0, scrolls[next] || 0);
+};
+$('layers').onclick = e => {
+  const { layer, size } = e.target.dataset;
+  if (layer) prefs[layer] = !prefs[layer];
+  else if (size) prefs.size = Math.min(44, Math.max(17, prefs.size + Number(size)));
+  else return;
+  save('prefs', prefs);
+  applyPrefs();
+};
+$('lyrics').onclick = e => {
+  const b = e.target.closest('[data-at]');
+  if (!b) return;
+  if (b.classList.contains('word')) return openWord(b.dataset.at);
+  const [x, y] = b.dataset.at.split(',').map(Number);
+  openLine(allLines().findIndex(l => l.a === x && l.b === y));
+};
+$('study').onclick = () => openLine(prefs.lines?.[current.id] || 0);
+$('prev').onclick = () => openLine(line - 1);
+$('next').onclick = () => {
+  if (line < allLines().length - 1) return openLine(line + 1);
+  delete prefs.lines[current.id]; // terminou: a próxima vez começa do início
+  save('prefs', prefs);
+  studyLabel();
+  $('sheet').close();
+};
+$('close').onclick = () => $('sheet').close();
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
+addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', keepAwake);
+
+/* ---------- Início ---------- */
+(async () => {
+  route();
+  if (load('seeded', 0) !== 2) {
+    try {
+      for (const f of ['exemplo-ja.json', 'exemplo-en.json']) addSong(await (await fetch(f)).json());
+      save('seeded', 2);
+      route();
+    } catch { /* tenta de novo na próxima abertura */ }
+  }
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+})();

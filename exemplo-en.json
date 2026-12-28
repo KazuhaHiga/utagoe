@@ -1,0 +1,35 @@
+{
+  "id": "exemplo-en",
+  "exemplo": true,
+  "titulo": "Paper Lights",
+  "artista": "Exemplo (Luzes de papel)",
+  "idioma": "en",
+  "significado": "Fala de pequenos gestos que ajudam a suportar tempos difíceis. As luzes não acabam com a noite, mas tornam possível atravessá-la.",
+  "contexto": "Versos curtos escritos só para mostrar como fica uma música em inglês.",
+  "estrofes": [
+    {
+      "nome": "Verso 1",
+      "significado": "Luzes de papel são bonitas e frágeis: alguém tenta criar beleza com o pouco que tem.\n\n“The longest night” não fala só de horas. É um período de tristeza que parece não acabar, e “get through” mostra que a meta é simplesmente chegar ao outro lado.",
+      "versos": [
+        {
+          "palavras": [
+            { "t": "I", "pt": "eu" },
+            { "t": "hung up", "pt": "pendurei", "nota": "Passado de “hang up”. Aqui é pendurar algo. Ao telefone, a mesma expressão quer dizer desligar." },
+            { "t": "paper", "pt": "papel, de papel" },
+            { "t": "lights", "pt": "luzes" }
+          ],
+          "pt": "Pendurei luzes de papel"
+        },
+        {
+          "palavras": [
+            { "t": "to get through", "pt": "para atravessar, aguentar", "nota": "“Get through” é passar por algo difícil até o fim. O “to” indica finalidade." },
+            { "t": "the", "pt": "a, o" },
+            { "t": "longest", "pt": "mais longa", "nota": "Superlativo de “long”: long, longer, longest." },
+            { "t": "night", "pt": "noite" }
+          ],
+          "pt": "Para atravessar a noite mais longa"
+        }
+      ]
+    }
+  ]
+}

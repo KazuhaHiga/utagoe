@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Utagoe</title>
+<meta name="theme-color" content="#5b1f33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1116);--ink:light-dark(#2a1219,#f6e9ed);--soft:light-dark(#75525d,#c5a3ae);--field:light-dark(#f8ecef,#2d1b22);--accent:light-dark(#b3164f,#ff8fb1);--top:#5b1f33;--size:26px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans JP",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button,.btn{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+header{background:var(--top);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 24px}
+header>*,main{max-width:760px;margin-inline:auto}
+header :focus-visible{outline-color:#fff}
+h1{font-size:34px;line-height:1.15;margin:0 auto;text-wrap:balance}
+header p{margin:6px auto 0;color:#f3cfda}
+main{padding:20px 20px calc(48px + env(safe-area-inset-bottom,0px))}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border-radius:10px;background:var(--field);text-decoration:none;font-weight:600}
+.main{background:var(--accent);color:light-dark(#fff,#2a1219)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+
+.song{display:block;width:100%;text-align:left;padding:18px;margin-bottom:12px;background:var(--field);border-radius:14px}
+.song b{display:block;font-size:21px;line-height:1.3}
+.song span{color:var(--soft)}
+.back{padding:0 12px 0 0;color:#fff}
+
+#layers{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px;padding:10px 0}
+#layers button{padding:0 12px;border-radius:22px;background:var(--field);font-size:15px}
+#layers [aria-pressed=true]{background:var(--top);color:#fff}
+#tabs{display:flex;margin:-20px -20px 20px;padding:0 12px;background:var(--field)}
+#tabs button{flex:1;padding:12px 4px;border-bottom:3px solid transparent;color:var(--soft);font-weight:600}
+#tabs [aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+.read{font-size:18px;line-height:1.65}
+.read p{margin:0 0 14px}
+.read h2{font-size:22px;color:var(--ink);margin:28px 0 10px}
+.read article:first-child h2,.read>h2:first-child{margin-top:0}
+.quote{padding:14px 16px 10px;margin-bottom:14px;background:var(--field);border-radius:14px}
+.quote p{margin:0;font-size:20px;line-height:1.9}
+h2{font-size:15px;color:var(--soft);margin:32px 0 4px}
+.verse{padding:14px 0 6px}
+.line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 2px}
+.word{display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:2px 4px;border-radius:8px;font-size:var(--size);line-height:1.3;font-weight:600}
+.en .word{padding-inline:5px}
+.word:active{background:var(--field)}
+.word small{font-size:max(13px,.5em);font-weight:400;color:var(--soft)}
+rt{font-size:max(11px,.45em);font-weight:400;color:var(--accent)}
+.punct{font-size:var(--size);padding-bottom:4px}
+.verse p{margin:4px 4px 0;font-size:max(15px,calc(var(--size)*.65))}
+.tr-en{color:var(--soft)}
+.mean{color:var(--accent);font-size:15px;font-weight:600;padding:0 4px}
+.no-furi rt,.no-roma .word small,.no-en .tr-en,.no-pt .tr-pt{display:none}
+
+dialog{border:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));margin:auto auto 0;width:100%;max-width:760px;max-height:80dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0}
+dialog::backdrop{background:#1c1116b3}
+dialog h3{font-size:32px;line-height:1.5;margin:0}
+dialog dl{margin:12px 0}
+dt{color:var(--soft);font-size:14px;margin-top:12px}
+dd{margin:0;font-size:18px}
+.study{height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:0}
+.study[open]{display:flex;flex-direction:column}
+.study #sheetBody{flex:1 0 auto}
+.study .nav{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.study .nav .btn{flex:1 1 auto;padding-inline:12px}
+.btn:disabled{opacity:.4;cursor:default}
+.count{margin:0 0 12px;color:var(--soft)}
+h4{margin:24px 0 0;font-size:18px}
+ul{list-style:none;margin:0;padding:0}
+li{padding:12px 0;border-bottom:1px solid var(--field)}
+li b{font-size:22px;margin-right:10px}
+li small{display:block;font-size:15px;color:var(--soft)}
+#msg{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<section id="home">
+  <header><h1>Utagoe</h1><p>Cante, entenda e aprenda</p></header>
+  <main>
+    <div id="songs"></div>
+    <p id="msg" role="status"></p>
+    <button class="btn main" id="add">Adicionar música</button>
+    <input type="file" id="file" hidden>
+    <p style="color:var(--soft)">Escolha o arquivo da música (termina em .json). Ele fica guardado só neste celular.</p>
+  </main>
+</section>
+
+<section id="song" hidden>
+  <header><button class="back" id="back">← Músicas</button><h1 id="title"></h1><p id="artist"></p></header>
+  <main>
+    <div id="tabs" role="tablist">
+      <button role="tab" data-tab="lyrics" aria-controls="tab-lyrics">Letra</button>
+      <button role="tab" data-tab="blocks" aria-controls="tab-blocks">Por blocos</button>
+      <button role="tab" data-tab="whole" aria-controls="tab-whole">Música toda</button>
+    </div>
+    <div id="tab-lyrics" role="tabpanel">
+      <button class="btn main" id="study"></button>
+      <div id="layers"></div>
+      <div id="lyrics"></div>
+      <div class="row">
+        <a class="btn main" id="listen" target="_blank" rel="noopener">Ouvir a música</a>
+        <button class="btn" id="remove">Remover do celular</button>
+      </div>
+    </div>
+    <div id="tab-blocks" role="tabpanel" hidden><div id="blocks" class="read"></div></div>
+    <div id="tab-whole" role="tabpanel" hidden><div id="whole" class="read"></div></div>
+  </main>
+</section>
+
+<dialog id="sheet"><div id="sheetBody"></div><div class="row nav"><button class="btn" id="close">Fechar</button><button class="btn" id="prev">Anterior</button><button class="btn main" id="next">Próxima</button></div></dialog>
+<script src="app.js"></script>
+</body>
+</html>
