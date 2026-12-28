@@ -12,13 +12,23 @@ const load = (key, fallback) => {
 const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 let songs = load('songs', []);
-let prefs = { furi: true, roma: true, en: true, pt: true, size: 26, ...load('prefs', {}) };
+let users = load('users', []);
+let user = load('user', ''); // '' = todos
+if (!users.includes(user)) user = '';
+
+// cada pessoa tem suas opções de leitura e a linha em que parou
+const prefsKey = () => user ? 'prefs:' + user : 'prefs';
+const loadPrefs = () => ({ furi: true, roma: true, en: true, pt: true, size: 26,
+  ...load(prefsKey(), { ...load('prefs', {}), lines: {} }) });
+const savePrefs = () => save(prefsKey(), prefs);
+let prefs = loadPrefs();
 let current = null;
 let line = null; // linha aberta no estudo; null quando é só uma palavra
 
 function check(s) {
   const text = v => typeof v === 'string' && v.trim() !== '';
   if (!s || !text(s.id) || !text(s.titulo) || !['ja', 'en'].includes(s.idioma)) return false;
+  if (s.usuarios !== undefined && !(Array.isArray(s.usuarios) && s.usuarios.every(text))) return false;
   return Array.isArray(s.estrofes) && s.estrofes.length > 0 && s.estrofes.every(e =>
     Array.isArray(e?.versos) && e.versos.every(v =>
       Array.isArray(v?.palavras) && v.palavras.every(p => typeof p === 'string' || text(p?.t))));
@@ -30,11 +40,37 @@ function addSong(song) {
   songs = next;
 }
 
+/* ---------- Pessoas ---------- */
+const cleanName = n => String(n ?? '').trim().replace(/\s+/g, ' ').slice(0, 30);
+const sameName = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+
+// devolve o nome como já está na lista, ou cria a pessoa
+function addUser(name) {
+  const known = users.find(u => sameName(u, name));
+  if (known) return known;
+  users = [...users, name];
+  save('users', users);
+  return name;
+}
+function setUser(name) {
+  user = name;
+  save('user', user);
+  prefs = loadPrefs();
+}
+// música sem ninguém marcado aparece para todos
+const owners = s => (s.usuarios || []).filter(u => users.includes(u));
+const isMine = s => !user || !owners(s).length || owners(s).includes(user);
+
 /* ---------- Telas ---------- */
 function showHome() {
-  $('songs').innerHTML = songs.map((s, i) => `<button class="song" data-i="${i}">
+  $('users').innerHTML = ['', ...users].map((u, i) =>
+    `<button data-u="${i}" aria-pressed="${u === user}">${esc(u || 'Todos')}</button>`).join('') +
+    '<button data-new>+ Pessoa</button>';
+  $('removeUser').hidden = !user;
+  $('removeUser').textContent = `Remover ${user}`;
+  $('songs').innerHTML = songs.map((s, i) => !isMine(s) ? '' : `<button class="song" data-i="${i}">
     <b lang="${s.idioma}">${esc(s.titulo)}</b>
-    <span>${esc(s.artista)} · ${s.idioma === 'ja' ? 'Japonês' : 'Inglês'}</span></button>`).join('')
+    <span>${esc(s.artista)} · ${s.idioma === 'ja' ? 'Japonês' : 'Inglês'}${!user && owners(s).length ? ' · ' + esc(owners(s).join(', ')) : ''}</span></button>`).join('')
     || '<p>Nenhuma música ainda. Adicione a primeira.</p>';
 }
 
@@ -62,9 +98,16 @@ function showSong(s) {
     ${paragraphs(e.significado)}</article>`).join('') || empty;
   $('whole').innerHTML = (s.significado ? `<h2>O que a música quer dizer</h2>${paragraphs(s.significado)}` : '') +
     (s.contexto ? `<h2>A história por trás</h2>${paragraphs(s.contexto)}` : '') || empty;
+  showOwners();
   showTab('lyrics');
   studyLabel();
   applyPrefs();
+}
+
+function showOwners() {
+  $('owners').hidden = !users.length;
+  $('ownerList').innerHTML = users.map((u, i) =>
+    `<button data-u="${i}" aria-pressed="${owners(current).includes(u)}">${esc(u)}</button>`).join('');
 }
 
 // "　" é a pausa entre frases: a próxima começa em outra linha
@@ -119,8 +162,8 @@ function openSheet(html) {
 
 // passo a passo da palavra e usos fora da música
 const forms = w => w.formacao?.length ? `<ol class="forms">${w.formacao.map(f => `<li>${ruby(f)}</li>`).join('')}</ol>` : '';
-const examples = w => (w.exemplos || []).map(x => `<div class="ex"><p lang="${current.idioma}">${ruby(x.ja)}</p>
-  ${x.r ? `<p class="ro" lang="ja-Latn">${esc(x.r)}</p>` : ''}<p>${esc(x.pt)}</p>${x.en ? `<p class="ro" lang="en">${esc(x.en)}</p>` : ''}</div>`).join('');
+const examples = w => (w.exemplos || []).map(x => `<div class="ex"><p lang="${current.idioma}">${ruby(x.ja || x.en)}</p>
+  ${x.r ? `<p class="ro" lang="ja-Latn">${esc(x.r)}</p>` : ''}<p>${esc(x.pt)}</p>${x.ja && x.en ? `<p class="ro" lang="en">${esc(x.en)}</p>` : ''}</div>`).join('');
 
 function openWord(at) {
   const [a, b, c] = at.split(',').map(Number);
@@ -139,7 +182,7 @@ function openLine(n) {
   const { v, nome } = lines[line];
   const lang = current.idioma;
   prefs.lines = { ...prefs.lines, [current.id]: line };
-  save('prefs', prefs);
+  savePrefs();
   openSheet(`<p class="count">Linha ${line + 1} de ${lines.length}${nome ? ' · ' + esc(nome) : ''}</p>
     <div class="line ${lang}" lang="${lang}">${v.palavras.map(p => typeof p === 'string' ? punct(p)
       : `<span class="word"><span>${ruby(p.t)}</span>${p.r ? `<small lang="ja-Latn">${esc(p.r)}</small>` : ''}</span>`).join('')}</div>
@@ -184,13 +227,48 @@ $('file').onchange = async e => {
     $('msg').textContent = 'Este arquivo não é uma música do Utagoe. Escolha o arquivo .json preparado para o app.';
     return;
   }
+  // quem já estava marcado neste celular continua; o arquivo pode trazer mais gente
+  const before = songs.find(s => s.id === song.id);
+  let who = (song.usuarios || []).map(cleanName).map(addUser);
+  if (before) who = owners(before).length || who.length ? [...new Set([...owners(before), ...who])] : [];
+  else if (!who.length && user) who = [user];
+  song.usuarios = who;
   try { addSong(song); } catch {
     $('msg').textContent = 'Não há espaço para guardar esta música. Remova alguma e tente de novo.';
     return;
   }
   navigator.storage?.persist?.();
-  $('msg').textContent = `“${song.titulo}” foi adicionada.`;
+  $('msg').textContent = `“${song.titulo}” foi adicionada${who.length ? ' para ' + who.join(', ') : ''}.`;
+  if (!isMine(song)) setUser(who[0]);
   showHome();
+};
+$('users').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.u !== undefined) setUser(['', ...users][b.dataset.u]);
+  else {
+    const name = cleanName(prompt('Nome da pessoa:'));
+    if (!name) return;
+    setUser(addUser(name));
+  }
+  $('msg').textContent = '';
+  showHome();
+};
+$('removeUser').onclick = () => {
+  if (!confirm(`Remover ${user}? Nenhuma música é apagada: as que eram só de ${user} passam a aparecer para todos.`)) return;
+  localStorage.removeItem('prefs:' + user);
+  users = users.filter(u => u !== user);
+  save('users', users);
+  setUser('');
+  showHome();
+};
+$('ownerList').onclick = e => {
+  const u = users[e.target.dataset.u];
+  if (!u) return;
+  const now = owners(current);
+  current.usuarios = now.includes(u) ? now.filter(x => x !== u) : [...now, u];
+  save('songs', songs);
+  showOwners();
 };
 $('back').onclick = () => { location.hash = ''; };
 $('remove').onclick = () => {
@@ -211,7 +289,7 @@ $('layers').onclick = e => {
   if (layer) prefs[layer] = !prefs[layer];
   else if (size) prefs.size = Math.min(44, Math.max(17, prefs.size + Number(size)));
   else return;
-  save('prefs', prefs);
+  savePrefs();
   applyPrefs();
 };
 $('lyrics').onclick = e => {
@@ -226,7 +304,7 @@ $('prev').onclick = () => openLine(line - 1);
 $('next').onclick = () => {
   if (line < allLines().length - 1) return openLine(line + 1);
   delete prefs.lines[current.id]; // terminou: a próxima vez começa do início
-  save('prefs', prefs);
+  savePrefs();
   studyLabel();
   $('sheet').close();
 };
