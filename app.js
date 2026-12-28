@@ -117,6 +117,11 @@ function openSheet(html) {
   $('sheet').scrollTop = 0;
 }
 
+// passo a passo da palavra e usos fora da música
+const forms = w => w.formacao?.length ? `<ol class="forms">${w.formacao.map(f => `<li>${ruby(f)}</li>`).join('')}</ol>` : '';
+const examples = w => (w.exemplos || []).map(x => `<div class="ex"><p lang="${current.idioma}">${ruby(x.ja)}</p>
+  ${x.r ? `<p class="ro" lang="ja-Latn">${esc(x.r)}</p>` : ''}<p>${esc(x.pt)}</p>${x.en ? `<p class="ro" lang="en">${esc(x.en)}</p>` : ''}</div>`).join('');
+
 function openWord(at) {
   const [a, b, c] = at.split(',').map(Number);
   const w = current.estrofes[a].versos[b].palavras[c];
@@ -124,7 +129,8 @@ function openWord(at) {
   line = null;
   openSheet(`<h3 lang="${lang}">${ruby(w.t)}</h3>
     <dl>${lang === 'ja' ? field('Leitura', [reading(w.t), w.r].filter(Boolean).join(' · '), 'ja') : ''}
-    ${field('Inglês', w.en, 'en')}${field('Português', w.pt)}${field('Como funciona', w.nota)}</dl>`);
+    ${field('Inglês', w.en, 'en')}${field('Português', w.pt)}${w.formacao?.length ? `<dt>Como se forma</dt><dd>${forms(w)}</dd>` : ''}${field('Bom saber', w.nota)}
+    ${w.exemplos?.length ? `<dt>Exemplos fora da música</dt><dd>${examples(w)}</dd>` : ''}</dl>`);
 }
 
 function openLine(n) {
@@ -140,7 +146,8 @@ function openLine(n) {
     <dl>${field('Português', v.pt)}${field('Inglês', v.en, 'en')}</dl>
     <h4>Palavras</h4>
     <ul>${v.palavras.filter(p => typeof p !== 'string').map(p => `<li><b lang="${lang}">${ruby(p.t)}</b>
-      <span>${esc([p.pt, p.en].filter(Boolean).join(' · '))}</span>${p.nota ? `<small>${esc(p.nota)}</small>` : ''}</li>`).join('')}</ul>`);
+      <span>${esc([p.pt, p.en].filter(Boolean).join(' · '))}</span>${forms(p)}${p.nota ? `<small>${esc(p.nota)}</small>` : ''}
+      ${p.exemplos?.length ? `<details><summary>Exemplos fora da música</summary>${examples(p)}</details>` : ''}</li>`).join('')}</ul>`);
   $('prev').disabled = line === 0;
   $('next').textContent = line === lines.length - 1 ? 'Concluir' : 'Próxima';
   studyLabel();
