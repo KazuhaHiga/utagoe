@@ -49,7 +49,7 @@ function showSong(s) {
   $('lyrics').className = s.idioma;
   $('lyrics').innerHTML = s.estrofes.map((e, a) => `${e.nome ? `<h2>${esc(e.nome)}</h2>` : ''}` +
     e.versos.map((v, b) => `<div class="verse"><div class="line" lang="${s.idioma}">` +
-      v.palavras.map((p, c) => typeof p === 'string' ? `<span class="punct">${esc(p)}</span>`
+      v.palavras.map((p, c) => typeof p === 'string' ? punct(p)
         : `<button class="word" data-at="${a},${b},${c}"><span>${ruby(p.t)}</span>${p.r ? `<small lang="ja-Latn">${esc(p.r)}</small>` : ''}</button>`).join('') +
       `</div>${v.en ? `<p class="tr-en" lang="en">${esc(v.en)}</p>` : ''}${v.pt ? `<p class="tr-pt">${esc(v.pt)}</p>` : ''}` +
       `<button class="mean" data-at="${a},${b}">Estudar esta linha</button></div>`).join('')).join('');
@@ -66,6 +66,9 @@ function showSong(s) {
   studyLabel();
   applyPrefs();
 }
+
+// "　" é a pausa entre frases: a próxima começa em outra linha
+const punct = p => p === '　' ? '<span class="pause"></span>' : `<span class="punct">${esc(p)}</span>`;
 
 // linha em branco no texto separa parágrafos
 const paragraphs = t => String(t).split(/\n\s*\n/).map(x => `<p>${esc(x)}</p>`).join('');
@@ -132,7 +135,7 @@ function openLine(n) {
   prefs.lines = { ...prefs.lines, [current.id]: line };
   save('prefs', prefs);
   openSheet(`<p class="count">Linha ${line + 1} de ${lines.length}${nome ? ' · ' + esc(nome) : ''}</p>
-    <div class="line ${lang}" lang="${lang}">${v.palavras.map(p => typeof p === 'string' ? `<span class="punct">${esc(p)}</span>`
+    <div class="line ${lang}" lang="${lang}">${v.palavras.map(p => typeof p === 'string' ? punct(p)
       : `<span class="word"><span>${ruby(p.t)}</span>${p.r ? `<small lang="ja-Latn">${esc(p.r)}</small>` : ''}</span>`).join('')}</div>
     <dl>${field('Português', v.pt)}${field('Inglês', v.en, 'en')}</dl>
     <h4>Palavras</h4>
