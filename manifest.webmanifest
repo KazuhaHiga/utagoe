@@ -40,7 +40,8 @@
             "application/json",
             ".json",
             "text/plain",
-            "application/octet-stream"
+            "application/octet-stream",
+            "*/*"
           ]
         }
       ]

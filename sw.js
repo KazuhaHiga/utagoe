@@ -1,6 +1,6 @@
 // Abre sempre pelo que está guardado (funciona sem internet).
 // Uma versão nova só entra inteira, quando o número de CACHE muda.
-const CACHE = 'utagoe-v8';
+const CACHE = 'utagoe-v9';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', e => {
