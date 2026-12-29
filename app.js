@@ -71,7 +71,7 @@ function showHome() {
   $('songs').innerHTML = songs.map((s, i) => !isMine(s) ? '' : `<button class="song" data-i="${i}">
     <b lang="${s.idioma}">${esc(s.titulo)}</b>
     <span>${esc(s.artista)} · ${s.idioma === 'ja' ? 'Japonês' : 'Inglês'}${!user && owners(s).length ? ' · ' + esc(owners(s).join(', ')) : ''}</span></button>`).join('')
-    || '<p>Nenhuma música ainda. Adicione a primeira.</p>';
+    || '<p>Nenhuma música aqui ainda.</p>';
 }
 
 function showSong(s) {
@@ -80,7 +80,6 @@ function showSong(s) {
   $('artist').textContent = s.artista || '';
   $('listen').href = /^https:\/\//.test(s.link || '') ? s.link
     : 'https://open.spotify.com/search/' + encodeURIComponent(`${s.titulo} ${s.artista || ''}`);
-  $('listen').hidden = !!s.exemplo;
 
   $('lyrics').className = s.idioma;
   $('lyrics').innerHTML = s.estrofes.map((e, a) => `${e.nome ? `<h2>${esc(e.nome)}</h2>` : ''}` +
@@ -217,16 +216,11 @@ $('songs').onclick = e => {
   if (b) { $('msg').textContent = ''; location.hash = encodeURIComponent(songs[b.dataset.i].id); }
 };
 $('add').onclick = () => $('file').click();
-$('file').onchange = async e => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
+// devolve o aviso para a tela; texto vem de um arquivo escolhido ou compartilhado
+function importSong(text) {
   let song;
-  try { song = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); } catch { /* tratado abaixo */ }
-  if (!check(song)) {
-    $('msg').textContent = 'Este arquivo não é uma música do Utagoe. Escolha o arquivo .json preparado para o app.';
-    return;
-  }
+  try { song = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { /* tratado abaixo */ }
+  if (!check(song)) return 'Este arquivo não é uma música do Utagoe. Use o arquivo .json preparado para o app.';
   // quem já estava marcado neste celular continua; o arquivo pode trazer mais gente
   const before = songs.find(s => s.id === song.id);
   let who = (song.usuarios || []).map(cleanName).map(addUser);
@@ -234,14 +228,30 @@ $('file').onchange = async e => {
   else if (!who.length && user) who = [user];
   song.usuarios = who;
   try { addSong(song); } catch {
-    $('msg').textContent = 'Não há espaço para guardar esta música. Remova alguma e tente de novo.';
-    return;
+    return 'Não há espaço para guardar esta música. Remova alguma e tente de novo.';
   }
   navigator.storage?.persist?.();
-  $('msg').textContent = `“${song.titulo}” foi adicionada${who.length ? ' para ' + who.join(', ') : ''}.`;
   if (!isMine(song)) setUser(who[0]);
+  return `“${song.titulo}” foi ${before ? 'atualizada' : 'adicionada'}${who.length ? ' para ' + who.join(', ') : ''}.`;
+}
+function importAll(texts) {
+  $('msg').textContent = [...new Set(texts.map(importSong))].join(' ');
   showHome();
+}
+$('file').onchange = async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) importAll(await Promise.all(files.map(f => f.text())));
 };
+
+// arquivos que chegaram pelo Compartilhar do Android (guardados pelo sw.js)
+async function importShared() {
+  if (!('caches' in window) || !await caches.has('compartilhado')) return;
+  const box = await caches.open('compartilhado');
+  const texts = await Promise.all((await box.keys()).map(async k => (await box.match(k)).text()));
+  await caches.delete('compartilhado');
+  importAll(texts.length ? texts : ['']);
+}
 $('users').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -314,14 +324,12 @@ addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', keepAwake);
 
 /* ---------- Início ---------- */
-(async () => {
-  route();
-  if (load('seeded', 0) !== 2) {
-    try {
-      for (const f of ['exemplo-ja.json', 'exemplo-en.json']) addSong(await (await fetch(f)).json());
-      save('seeded', 2);
-      route();
-    } catch { /* tenta de novo na próxima abertura */ }
-  }
-  navigator.serviceWorker?.register('sw.js').catch(() => {});
-})();
+// as versões antigas vinham com duas músicas de exemplo
+if (songs.some(s => s.exemplo)) {
+  songs = songs.filter(s => !s.exemplo);
+  save('songs', songs);
+}
+localStorage.removeItem('seeded');
+route();
+importShared().catch(() => {});
+navigator.serviceWorker?.register('sw.js').catch(() => {});
